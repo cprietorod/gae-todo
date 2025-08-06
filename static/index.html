@@ -13,64 +13,73 @@
 
         <script>
             function init(){
-                var apiRoot = '//' + window.location.host + '/_ah/api';
-                gapi.client.load('todo', 'v1', function() {
-                    loadTodos();
-                },apiRoot);
+                loadTodos();
             }
 
             function addTodo(button){
                 button.disabled = true;
                 var title = document.getElementById("newTitle").value;
-                gapi.client.todo.todo.insert({'title':title}).execute(function(resp) {
-                    setTimeout(function(){
-                        document.getElementById("newTitle").value = '';
-                        loadTodos();
-                        button.disabled = false;
-                    }, 500);
+                fetch('/todos', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({title: title}),
+                })
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById("newTitle").value = '';
+                    loadTodos();
+                    button.disabled = false;
                 });
             }
 
             function delTodo(id, button){
                 button.disabled = true;
-                gapi.client.todo.todo.delete({'id':id}).execute(function(resp) {
-                    setTimeout(function(){
-                        loadTodos();
-                        button.disabled = false;
-                    }, 500);
+                fetch('/todos/' + id, {
+                    method: 'DELETE',
+                })
+                .then(response => {
+                    loadTodos();
+                    button.disabled = false;
                 });
             }
 
             function toggleTodo(id){
-                gapi.client.todo.todo.toggle({'id':id}).execute(function(resp) {
-                    console.log(resp);
+                fetch('/todos/' + id + '/toggle', {
+                    method: 'PUT',
+                })
+                .then(response => response.json())
+                .then(data => {
+                    console.log(data);
                 });
             }
 
             function loadTodos(){
-                gapi.client.todo.todos.list().execute(function(resp) {
-                    console.log(resp.items);
-                    todoListStr = "";
-                    items = resp.items;
-                    for(index in items){
-                        todoListStr += "<div>"
-                        todoListStr += "<span>"+items[index].title+"</span>"
-                        todoListStr += " <input type='checkbox' onchange='toggleTodo("+items[index].id+")'"
-                        if (items[index].completed){
-                            todoListStr += "checked";
+                fetch('/todos')
+                .then(response => response.json())
+                .then(data => {
+                    var todoListStr = "";
+                    for(var i = 0; i < data.length; i++){
+                        var todo = data[i];
+                        todoListStr += "<div>";
+                        todoListStr += "<span>"+todo.title+"</span>";
+                        todoListStr += " <input type='checkbox' onchange='toggleTodo("+todo.id+")'";
+                        if (todo.completed){
+                            todoListStr += " checked";
                         }
-                        todoListStr += "/>"
-                        todoListStr += " <button type='button' class='btn' onclick='delTodo("+items[index].id+",this)'>-</button> <br/>"
-                        todoListStr += "</div>"
+                        todoListStr += "/>";
+                        todoListStr += " <button type='button' class='btn' onclick='delTodo("+todo.id+",this)'>-</button> <br/>";
+                        todoListStr += "</div>";
                     }
                     document.getElementById('todo-list').innerHTML = todoListStr;
                 });
             }
+            window.onload = init;
         </script>
     </head>
 
     <body>
-        <script src="https://apis.google.com/js/client.js?onload=init"></script>
 
         <div class="navbar navbar-inverse navbar-fixed-top">
           <div class="navbar-inner">
